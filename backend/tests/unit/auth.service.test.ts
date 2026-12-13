@@ -127,7 +127,6 @@ describe('AuthService', () => {
 
     it('signs a token carrying the user id and role (#11)', async () => {
       const result = await service.login({ email: 'asha@example.com', password: 'Password123!' });
-
       expect(tokens.lastPayload).toEqual({ sub: result.user.id, role: 'USER' });
     });
   });
