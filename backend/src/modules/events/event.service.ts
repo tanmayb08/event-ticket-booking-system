@@ -30,6 +30,6 @@ export class EventService {
   }
 
   listUpcoming(): Promise<EventRecord[]> {
-    return Promise.resolve([]);
+    return this.dependencies.events.findUpcoming(this.dependencies.clock.now());
   }
 }
