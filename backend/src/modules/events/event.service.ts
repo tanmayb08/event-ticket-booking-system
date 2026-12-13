@@ -84,7 +84,16 @@ export class EventService {
     return this.dependencies.events.update(id, updated);
   }
 
-  delete(_id: string): Promise<void> {
-    return Promise.reject(new Error('not implemented'));
+  async delete(id: string): Promise<void> {
+    const event = await this.dependencies.events.findById(id);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+
+    if ((await this.dependencies.events.countBookings(id)) > 0) {
+      throw new ConflictError('Event has bookings and cannot be deleted');
+    }
+
+    await this.dependencies.events.delete(id);
   }
 }
