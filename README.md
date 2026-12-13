@@ -154,7 +154,7 @@ The live frontend is hosted on [Render](https://event-ticket-booking-system-1-9k
 
 The Render configuration uses the existing PostgreSQL database and applies migrations before starting the API. Production configuration, including seeded-admin credentials, belongs in the Render environment settings, not in this README or the repository.
 
-**Demo access:** Contact the project owner for account access. Do not publish passwords or personal account credentials in this public README. Credentials shared in chat should be rotated before further use.
+**Demo access:** You can create an account to access the User side. For Admin credentials use mail: admin@bookmyseat.com password: admin.bookmyseat@123  Do not publish passwords or personal account credentials in this public README. Credentials shared in chat should be rotated before further use.
 
 ## AI assistance
 
