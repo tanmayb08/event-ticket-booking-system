@@ -97,7 +97,12 @@ export class EventService {
     await this.dependencies.events.delete(id);
   }
 
-  addSeats(_id: string, _seats: number): Promise<EventRecord> {
-    return Promise.reject(new Error('not implemented'));
+  async addSeats(id: string, seats: number): Promise<EventRecord> {
+    const event = await this.dependencies.events.findById(id);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+
+    return this.dependencies.events.incrementSeats(id, seats);
   }
 }
