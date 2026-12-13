@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { Role, User } from '@prisma/client';
+import { Event } from '@prisma/client';
 import { prisma } from '../../src/config/prisma';
 
 export const DEFAULT_PASSWORD = 'Password123!';
@@ -16,6 +17,35 @@ export async function createUser(
       email: overrides.email ?? `user-${randomUUID()}@example.com`,
       passwordHash: await bcrypt.hash(overrides.password ?? DEFAULT_PASSWORD, 4),
       role: overrides.role ?? 'USER',
+    },
+  });
+}
+
+export async function createEvent(
+  overrides: Partial<
+    Pick<
+      Event,
+      | 'code'
+      | 'name'
+      | 'venue'
+      | 'category'
+      | 'dateTime'
+      | 'priceCents'
+      | 'totalSeats'
+      | 'seatsAvailable'
+    >
+  > = {},
+): Promise<Event> {
+  return prisma.event.create({
+    data: {
+      code: overrides.code ?? `EVT-${randomUUID()}`,
+      name: overrides.name ?? 'Aurora Festival',
+      venue: overrides.venue ?? 'Lumen Park',
+      category: overrides.category ?? 'CONCERT',
+      dateTime: overrides.dateTime ?? new Date('2030-08-21T19:30:00Z'),
+      priceCents: overrides.priceCents ?? 4200,
+      totalSeats: overrides.totalSeats ?? 100,
+      seatsAvailable: overrides.seatsAvailable ?? overrides.totalSeats ?? 100,
     },
   });
 }

@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-A full-stack event ticket booking application built as a TDD kata. This repository is in **Phase 1: Project Setup**; feature development will follow the phases in [PLAN-Readme.md](./PLAN-Readme.md).
+A full-stack event ticket booking application built as a TDD kata. **Phase 3: Events is complete**; Phase 4 will add booking and cancellation flows. See [PLAN-Readme.md](./PLAN-Readme.md) for the phase-by-phase plan.
 
 ## Technology
 
@@ -76,6 +76,21 @@ The Vite development server prints the frontend URL (normally `http://localhost:
 ```json
 { "status": "ok" }
 ```
+
+## Events API
+
+Event creation, updates, deletion, and capacity changes require an admin token. Listing and search require authentication.
+
+| Method | Path | Behavior |
+|---|---|---|
+| `POST` | `/api/events` | Create an event |
+| `GET` | `/api/events` | List upcoming events ordered by date |
+| `GET` | `/api/events/search` | Search upcoming events |
+| `PUT` | `/api/events/:id` | Update event details |
+| `DELETE` | `/api/events/:id` | Delete only events without bookings |
+| `POST` | `/api/events/:id/add-seats` | Atomically increase total and available seats |
+
+Event prices use integer cents (`priceCents`, `minPrice`, `maxPrice`). Creating an event with a date at or before the current time returns `400`. Search filters combine with AND semantics; name and venue matching are case-insensitive and partial. Search supports `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, and `limit`. Categories are `CONCERT`, `CONFERENCE`, `SPORTS`, and `THEATRE`.
 
 ## Tests and checks
 

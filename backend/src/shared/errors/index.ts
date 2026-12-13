@@ -24,3 +24,9 @@ export class ForbiddenError extends AppError {
 export class ConflictError extends AppError {
   constructor(message = 'Conflict') { super(message, 409, 'CONFLICT'); }
 }
+export class NotFoundError extends AppError {
+  constructor(message = 'Not found') { super(message, 404, 'NOT_FOUND'); }
+}
+export class UnprocessableError extends AppError {
+  constructor(message = 'Unprocessable') { super(message, 422, 'UNPROCESSABLE'); }
+}
