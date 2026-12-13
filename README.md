@@ -1,23 +1,48 @@
-# Event Ticket Booking System
+# Book My Seat
 
-A full-stack event ticket booking application built as a TDD kata. **Phase 4: Bookings is complete**. See [PLAN-Readme.md](./PLAN-Readme.md) for the phase-by-phase plan.
+Book My Seat is a full-stack event ticket booking application. Browse and search upcoming events, reserve seats, manage bookings, and administer event listings.
+
+**Live application:** [Book My Seat](https://event-ticket-booking-system-1-9kua.onrender.com/)
+
+## Features
+
+- Register and sign in with JWT authentication
+- Browse and search upcoming events by name, venue, category, dates, and price
+- Book tickets with seat availability and price snapshots
+- View and cancel your bookings
+- Admin event creation, editing, deletion, and capacity management
+- Transactional seat reservation and cancellation to prevent overselling
 
 ## Technology
 
-- **Frontend:** React, Vite, TypeScript, Tailwind CSS, React Router
-- **Backend:** Node.js, Express, TypeScript
-- **Database:** PostgreSQL, Prisma
-- **Testing:** Jest and Supertest (backend); Vitest and React Testing Library (frontend)
+| Area | Stack |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query |
+| Backend | Node.js, TypeScript, Express, Zod |
+| Database | PostgreSQL, Prisma |
+| Authentication | JWT, bcrypt |
+| Testing | Jest, Supertest, Vitest, React Testing Library |
+| Deployment | Render |
 
-## Prerequisites
+## Architecture
+
+- `frontend/` contains the single-page application and API-facing UI.
+- `backend/src/modules/` contains the auth, events, and bookings modules.
+- Modules separate routes/controllers from services and persistence repositories.
+- Prisma models and migrations are in `backend/prisma/`.
+- Backend unit and integration tests are in `backend/tests/`.
+
+## Run locally
+
+### Prerequisites
 
 - Node.js 20.19 or newer
 - npm
 - Docker Compose v2
 
-## Local setup
+### Start PostgreSQL
 
-From the repository root, copy the example environment files and start PostgreSQL:
+From the repository root:
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
@@ -25,25 +50,23 @@ Copy-Item frontend\.env.example frontend\.env
 docker compose up -d
 ```
 
-Update the placeholder JWT secret and admin password in `backend\.env` before using the application. The Compose service creates the `ticket_booking` development database and a separate `ticket_booking_test` database.
+Set strong local values for `JWT_SECRET` and `ADMIN_PASSWORD` in `backend\.env`. The Compose configuration creates development and test databases.
 
-Install dependencies, apply the initial migration, and seed the configured admin:
+### Start the backend
 
 ```powershell
 Set-Location backend
 npm install
 npm run migrate
 npm run seed
-```
-
-Start the backend in one terminal:
-
-```powershell
-Set-Location backend
 npm run dev
 ```
 
-Start the frontend in another terminal:
+The API listens on `http://localhost:3000` by default. Check `http://localhost:3000/api/health` for service health.
+
+### Start the frontend
+
+In another terminal:
 
 ```powershell
 Set-Location frontend
@@ -51,65 +74,60 @@ npm install
 npm run dev
 ```
 
-The Vite development server prints the frontend URL (normally `http://localhost:5173`). The backend listens on port `3000` by default.
+Vite prints the local application URL, normally `http://localhost:5173`.
 
-## Environment variables
+## Configuration
 
-| Variable | Purpose |
+Use the example files as templates. Never commit `.env` files or put production credentials in source control.
+
+| Variable | Description |
 |---|---|
 | `DATABASE_URL` | Runtime PostgreSQL connection |
-| `DIRECT_URL` | Direct PostgreSQL connection for migrations |
+| `DIRECT_URL` | Direct PostgreSQL connection used by Prisma migrations |
 | `TEST_DATABASE_URL` | Test database connection |
-| `TEST_DIRECT_URL` | Direct test database connection for migrations |
+| `TEST_DIRECT_URL` | Direct test database connection |
 | `JWT_SECRET` | Secret used to sign access tokens |
-| `JWT_EXPIRES_IN` | Token lifetime (defaults to `1h`) |
+| `JWT_EXPIRES_IN` | Access-token lifetime; defaults to `1h` |
 | `ADMIN_EMAIL` | Email for the seeded administrator |
 | `ADMIN_PASSWORD` | Password for the seeded administrator |
-| `PORT` | Backend port (defaults to `3000`) |
+| `PORT` | Backend port; defaults to `3000` |
 | `CORS_ORIGIN` | Allowed frontend origin |
-| `VITE_API_URL` | Backend API base URL used by the frontend |
+| `VITE_API_URL` | Frontend API base URL |
 
-## Health check
+## API
 
-`GET http://localhost:3000/api/health` returns:
+All endpoints are prefixed with `/api`. Event listing/search and booking endpoints require a valid bearer token. Event administration endpoints require an admin token.
 
-```json
-{ "status": "ok" }
-```
-
-## Events API
-
-Event creation, updates, deletion, and capacity changes require an admin token. Listing and search require authentication.
-
-| Method | Path | Behavior |
+| Method | Endpoint | Purpose |
 |---|---|---|
-| `POST` | `/api/events` | Create an event |
-| `GET` | `/api/events` | List upcoming events ordered by date |
-| `GET` | `/api/events/search` | Search upcoming events |
-| `PUT` | `/api/events/:id` | Update event details |
-| `DELETE` | `/api/events/:id` | Delete only events without bookings |
-| `POST` | `/api/events/:id/add-seats` | Atomically increase total and available seats |
+| `GET` | `/health` | Health check |
+| `POST` | `/auth/register` | Register a user |
+| `POST` | `/auth/login` | Sign in |
+| `GET` | `/events` | List upcoming events |
+| `GET` | `/events/search` | Search upcoming events |
+| `POST` | `/events` | Create an event (admin) |
+| `PUT` | `/events/:id` | Update an event (admin) |
+| `DELETE` | `/events/:id` | Delete an event (admin; only if it has no bookings) |
+| `POST` | `/events/:id/add-seats` | Increase event capacity (admin) |
+| `POST` | `/events/:id/book` | Book tickets |
+| `GET` | `/bookings/me` | List the signed-in user's bookings |
+| `POST` | `/bookings/:id/cancel` | Cancel an owned booking |
 
-Event prices use integer cents (`priceCents`, `minPrice`, `maxPrice`). Creating an event with a date at or before the current time returns `400`. Search filters combine with AND semantics; name and venue matching are case-insensitive and partial. Search supports `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, and `limit`. Categories are `CONCERT`, `CONFERENCE`, `SPORTS`, and `THEATRE`.
+Search accepts `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, and `limit`. Prices are integer cents. Categories are `CONCERT`, `CONFERENCE`, `SPORTS`, and `THEATRE`.
 
-## Booking rules
+## Booking and event rules
 
-- An event has started when `dateTime <= now`, including an event that starts exactly at the current time.
-- Missing or invalid tickets return `400`.
-- Insufficient seats, a past event, and cancellation after the event starts return `422`.
-- Only the booking owner can cancel it. An admin who is not the owner receives `403`.
-- Booking prices are snapshotted in cents, while available seats are decremented and restored atomically.
-- Seat reservation uses a conditional `UPDATE` inside a transaction so parallel requests cannot oversell the last seats.
+- Event creation rejects events at or before the current time.
+- An event is considered started when `dateTime <= now`.
+- Booking ticket counts must be positive integers. Insufficient seats, booking a started event, and cancelling after an event starts return `422`.
+- Only the booking owner can cancel; administrators cannot cancel another user's booking.
+- Booking prices are stored as a snapshot in integer cents.
+- Seat reservation and cancellation use database transactions and conditional updates to avoid overselling or restoring seats twice.
+- Event search filters combine with AND semantics; name and venue matching are case-insensitive partial matches.
 
-| Method | Path | Behavior |
-|---|---|---|
-| `POST` | `/api/events/:id/book` | Reserve tickets for the authenticated user |
-| `GET` | `/api/bookings/me` | List the authenticated user's bookings |
-| `POST` | `/api/bookings/:id/cancel` | Cancel a confirmed booking owned by the authenticated user |
+## Tests and quality checks
 
-## Tests and checks
-
-With the Compose databases running:
+Run the backend checks with the local databases available:
 
 ```powershell
 Set-Location backend
@@ -119,6 +137,8 @@ npm run lint
 npm run build
 ```
 
+Run frontend checks:
+
 ```powershell
 Set-Location frontend
 npm test
@@ -126,8 +146,16 @@ npm run lint
 npm run build
 ```
 
-The backend test setup applies migrations to the test database before running tests and clears its tables between tests.
+Backend integration tests apply pending migrations to the test database and reset test data between tests.
 
-## AI session record
+## Deployment
 
-The `prompts/` directory is reserved for unedited AI-session exports. Save the planning and implementation chat exports there after exporting them from the chat tool; no transcript has been fabricated or summarized in this repository.
+The live frontend is hosted on [Render](https://event-ticket-booking-system-1-9kua.onrender.com/). The API is available at [event-ticket-booking-system-ui39.onrender.com](https://event-ticket-booking-system-ui39.onrender.com/); its health endpoint is `/api/health`.
+
+The Render configuration uses the existing PostgreSQL database and applies migrations before starting the API. Production configuration, including seeded-admin credentials, belongs in the Render environment settings, not in this README or the repository.
+
+**Demo access:** Contact the project owner for account access. Do not publish passwords or personal account credentials in this public README. Credentials shared in chat should be rotated before further use.
+
+## AI assistance
+
+GitHub Copilot in VS Code assisted with project scaffolding, implementation, test authoring, troubleshooting, and documentation. Review generated changes and verify behavior before relying on them; the project owner is responsible for understanding and validating the submitted code. Conversation exports may be added to `prompts/` where appropriate, with secrets and personal information redacted.
