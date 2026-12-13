@@ -22,4 +22,5 @@ export type NewEvent = CreateEventInput & Pick<EventRecord, 'seatsAvailable'>;
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
   findByCode(code: string): Promise<EventRecord | null>;
+  findUpcoming(now: Date): Promise<EventRecord[]>;
 }

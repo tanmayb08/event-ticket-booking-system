@@ -40,4 +40,31 @@ describe('EventService.create', () => {
       service.create({ ...input, dateTime: new Date('2026-05-31T23:59:59Z') }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
+
+  it('lists only upcoming events in date order using the injected clock', async () => {
+    const later = await events.create({
+      ...input,
+      code: 'EVT-LATE',
+      dateTime: new Date('2026-08-21T19:30:00Z'),
+      seatsAvailable: input.totalSeats,
+    });
+    const past = await events.create({
+      ...input,
+      code: 'EVT-PAST',
+      dateTime: new Date('2026-05-31T19:30:00Z'),
+      seatsAvailable: input.totalSeats,
+    });
+    const earlier = await events.create({
+      ...input,
+      code: 'EVT-EARLY',
+      dateTime: new Date('2026-07-21T19:30:00Z'),
+      seatsAvailable: input.totalSeats,
+    });
+
+    const upcoming = await service.listUpcoming();
+
+    expect(upcoming.map((event) => event.id)).toEqual([earlier.id, later.id]);
+    expect(upcoming).not.toContain(past);
+    expect(events.lastUpcomingAt).toEqual(clock.now());
+  });
 });

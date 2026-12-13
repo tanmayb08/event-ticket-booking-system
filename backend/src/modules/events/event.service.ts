@@ -28,4 +28,8 @@ export class EventService {
       seatsAvailable: input.totalSeats,
     });
   }
+
+  listUpcoming(): Promise<EventRecord[]> {
+    return Promise.resolve([]);
+  }
 }

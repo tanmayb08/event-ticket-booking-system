@@ -6,6 +6,7 @@ import type {
 
 export class FakeEventRepository implements EventRepository {
   readonly events: EventRecord[] = [];
+  lastUpcomingAt: Date | null = null;
 
   async create(data: NewEvent): Promise<EventRecord> {
     const event: EventRecord = {
@@ -20,5 +21,12 @@ export class FakeEventRepository implements EventRepository {
 
   async findByCode(code: string): Promise<EventRecord | null> {
     return this.events.find((event) => event.code === code) ?? null;
+  }
+
+  async findUpcoming(now: Date): Promise<EventRecord[]> {
+    this.lastUpcomingAt = now;
+    return this.events
+      .filter((event) => event.dateTime > now)
+      .sort((left, right) => left.dateTime.getTime() - right.dateTime.getTime());
   }
 }
