@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
-    "seed": "prisma db seed"
+    "seed": "prisma db seed",
+    "test:unit": "jest tests/unit",
+    "test:integration": "jest tests/integration --runInBand"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -52,5 +54,6 @@
     "@prisma/engines@6.19.3": true,
     "bcrypt@6.0.0": true,
     "esbuild@0.28.2": true
+    
   }
 }
