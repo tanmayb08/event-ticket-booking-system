@@ -1,5 +1,5 @@
-import { seedAdmin } from '../../../src/modules/users/seed-admin';
-import { FakePasswordHasher, InMemoryUserRepository } from '../../helpers/fakes';
+import { seedAdmin } from '../../src/modules/users/seed-admin';
+import { FakePasswordHasher, InMemoryUserRepository } from '../helpers/fakes';
 
 /** Admins are never created through /register, only through the seed script. */
 describe('seedAdmin', () => {

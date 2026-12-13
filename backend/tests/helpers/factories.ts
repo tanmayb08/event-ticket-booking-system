@@ -1,70 +1,29 @@
 import bcrypt from 'bcrypt';
-import type { Event, User } from '@prisma/client';
+import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
+import { Role, User } from '@prisma/client';
 import { prisma } from '../../src/config/prisma';
 
-let factorySequence = 0;
+export const DEFAULT_PASSWORD = 'Password123!';
 
-function nextEmail(): string {
-  factorySequence += 1;
-  return `user-${factorySequence}@example.com`;
-}
-
+/** Inserts a user straight into the DB (low bcrypt cost keeps tests fast). */
 export async function createUser(
-  overrides: Partial<Pick<User, 'name' | 'email' | 'role'>> = {},
+  overrides: Partial<{ name: string; email: string; role: Role; password: string }> = {},
 ): Promise<User> {
   return prisma.user.create({
     data: {
-      name: 'Test User',
-      email: nextEmail(),
-      passwordHash: await bcrypt.hash('test-password-123', 4),
-      ...overrides,
+      name: overrides.name ?? 'Test User',
+      email: overrides.email ?? `user-${randomUUID()}@example.com`,
+      passwordHash: await bcrypt.hash(overrides.password ?? DEFAULT_PASSWORD, 4),
+      role: overrides.role ?? 'USER',
     },
   });
 }
 
-export async function createEvent(
-  overrides: Partial<
-    Pick<
-      Event,
-      | 'code'
-      | 'name'
-      | 'venue'
-      | 'category'
-      | 'dateTime'
-      | 'priceCents'
-      | 'totalSeats'
-      | 'seatsAvailable'
-    >
-  > = {},
-): Promise<Event> {
-  factorySequence += 1;
-  return prisma.event.create({
-    data: {
-      code: `EVT-${factorySequence}`,
-      name: 'Test Event',
-      venue: 'Test Venue',
-      category: 'CONCERT',
-      dateTime: new Date(Date.now() + 86_400_000),
-      priceCents: 2_500,
-      totalSeats: 100,
-      seatsAvailable: 100,
-      ...overrides,
-    },
+/** Builds an Authorization header with a valid token for the given user. */
+export function authHeader(user: Pick<User, 'id' | 'role'>): { Authorization: string } {
+  const token = jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET!, {
+    expiresIn: '1h',
   });
-}
-
-export async function createBooking(
-  user: User,
-  event: Event,
-  tickets = 2,
-): Promise<Awaited<ReturnType<typeof prisma.booking.create>>> {
-  return prisma.booking.create({
-    data: {
-      user: { connect: { id: user.id } },
-      event: { connect: { id: event.id } },
-      tickets,
-      unitPriceCents: event.priceCents,
-      totalPriceCents: event.priceCents * tickets,
-    },
-  });
+  return { Authorization: `Bearer ${token}` };
 }

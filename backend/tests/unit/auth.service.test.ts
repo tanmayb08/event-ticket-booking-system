@@ -1,10 +1,10 @@
-import { AuthService } from '../../../src/modules/auth/auth.service';
-import { ConflictError, UnauthorizedError } from '../../../src/shared/errors';
+import { AuthService } from '../../src/modules/auth/auth.service';
+import { ConflictError, UnauthorizedError } from '../../src/shared/errors';
 import {
   FakePasswordHasher,
   FakeTokenService,
   InMemoryUserRepository,
-} from '../../helpers/fakes';
+} from '../helpers/fakes';
 
 /**
  * Unit tests for AuthService business rules.

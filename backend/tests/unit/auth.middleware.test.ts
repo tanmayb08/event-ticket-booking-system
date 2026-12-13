@@ -1,10 +1,10 @@
 import express, { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { createAuthenticate } from '../../../src/shared/middleware/authenticate';
-import { requireAdmin } from '../../../src/shared/middleware/require-admin';
-import { errorHandler } from '../../../src/shared/middleware/error-handler';
-import { JwtTokenService } from '../../../src/modules/auth/token.service';
+import { createAuthenticate } from '../../src/shared/middleware/authenticate';
+import { requireAdmin } from '../../src/shared/middleware/require-admin';
+import { errorHandler } from '../../src/shared/middleware/error-handler';
+import { JwtTokenService } from '../../src/modules/auth/token.service';
 
 /**
  * Middleware tests run against a tiny throwaway Express app, so they need no database.

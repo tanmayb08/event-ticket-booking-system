@@ -71,7 +71,7 @@ describe('POST /api/auth/register', () => {
   });
 
   it('rejects a missing name with 400 (#6)', async () => {
-    const { name: _omit, ...withoutName } = validBody;
+    const withoutName = { email: validBody.email, password: validBody.password };
 
     const res = await request(app).post('/api/auth/register').send(withoutName);
 

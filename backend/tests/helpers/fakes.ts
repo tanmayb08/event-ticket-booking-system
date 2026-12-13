@@ -20,7 +20,7 @@ export class InMemoryUserRepository implements UserRepository {
       id: `user-${this.users.length + 1}`,
       createdAt: new Date('2030-01-01T00:00:00Z'),
       ...data,
-      role: data.role as Role,
+      role: data.role ?? Role.USER,
     };
     this.users.push(user);
     return user;
