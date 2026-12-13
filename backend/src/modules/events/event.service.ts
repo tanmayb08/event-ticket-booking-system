@@ -1,4 +1,5 @@
 import type { Clock } from '../../shared/clock';
+import { ConflictError, ValidationError } from '../../shared/errors';
 import type {
   CreateEventInput,
   EventRecord,
@@ -13,10 +14,18 @@ type EventServiceDependencies = {
 export class EventService {
   constructor(private readonly dependencies: EventServiceDependencies) {}
 
-  create(input: CreateEventInput): Promise<EventRecord> {
+  async create(input: CreateEventInput): Promise<EventRecord> {
+    if (input.dateTime <= this.dependencies.clock.now()) {
+      throw new ValidationError('Event date must be in the future');
+    }
+
+    if (await this.dependencies.events.findByCode(input.code)) {
+      throw new ConflictError(`Event code ${input.code} already exists`);
+    }
+
     return this.dependencies.events.create({
       ...input,
-      seatsAvailable: 0,
+      seatsAvailable: input.totalSeats,
     });
   }
 }
