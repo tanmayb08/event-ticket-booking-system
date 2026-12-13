@@ -34,7 +34,19 @@ export class EventService {
     return this.dependencies.events.findUpcoming(this.dependencies.clock.now());
   }
 
-  search(_filter: EventSearchFilter): Promise<EventRecord[]> {
-    return Promise.resolve([]);
+  async search(filter: EventSearchFilter): Promise<EventRecord[]> {
+    if (filter.from && filter.to && filter.from > filter.to) {
+      throw new ValidationError('The from date must not be after the to date');
+    }
+
+    if (
+      filter.minPrice !== undefined &&
+      filter.maxPrice !== undefined &&
+      filter.minPrice > filter.maxPrice
+    ) {
+      throw new ValidationError('The minimum price must not exceed the maximum price');
+    }
+
+    return this.dependencies.events.search(filter, this.dependencies.clock.now());
   }
 }
