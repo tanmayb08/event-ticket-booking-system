@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-A full-stack event ticket booking application built as a TDD kata. **Phase 3: Events is complete**; Phase 4 will add booking and cancellation flows. See [PLAN-Readme.md](./PLAN-Readme.md) for the phase-by-phase plan.
+A full-stack event ticket booking application built as a TDD kata. **Phase 4: Bookings is complete**. See [PLAN-Readme.md](./PLAN-Readme.md) for the phase-by-phase plan.
 
 ## Technology
 
@@ -91,6 +91,21 @@ Event creation, updates, deletion, and capacity changes require an admin token. 
 | `POST` | `/api/events/:id/add-seats` | Atomically increase total and available seats |
 
 Event prices use integer cents (`priceCents`, `minPrice`, `maxPrice`). Creating an event with a date at or before the current time returns `400`. Search filters combine with AND semantics; name and venue matching are case-insensitive and partial. Search supports `q`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, and `limit`. Categories are `CONCERT`, `CONFERENCE`, `SPORTS`, and `THEATRE`.
+
+## Booking rules
+
+- An event has started when `dateTime <= now`, including an event that starts exactly at the current time.
+- Missing or invalid tickets return `400`.
+- Insufficient seats, a past event, and cancellation after the event starts return `422`.
+- Only the booking owner can cancel it. An admin who is not the owner receives `403`.
+- Booking prices are snapshotted in cents, while available seats are decremented and restored atomically.
+- Seat reservation uses a conditional `UPDATE` inside a transaction so parallel requests cannot oversell the last seats.
+
+| Method | Path | Behavior |
+|---|---|---|
+| `POST` | `/api/events/:id/book` | Reserve tickets for the authenticated user |
+| `GET` | `/api/bookings/me` | List the authenticated user's bookings |
+| `POST` | `/api/bookings/:id/cancel` | Cancel a confirmed booking owned by the authenticated user |
 
 ## Tests and checks
 

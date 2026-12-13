@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { Role, User } from '@prisma/client';
 import { Event } from '@prisma/client';
 import { prisma } from '../../src/config/prisma';
+import type { Booking, BookingStatus } from '@prisma/client';
 
 export const DEFAULT_PASSWORD = 'Password123!';
 
@@ -46,6 +47,33 @@ export async function createEvent(
       priceCents: overrides.priceCents ?? 4200,
       totalSeats: overrides.totalSeats ?? 100,
       seatsAvailable: overrides.seatsAvailable ?? overrides.totalSeats ?? 100,
+    },
+  });
+}
+
+export async function createBooking(
+  overrides: Partial<{
+    userId: string;
+    eventId: string;
+    tickets: number;
+    unitPriceCents: number;
+    totalPriceCents: number;
+    status: BookingStatus;
+  }> = {},
+): Promise<Booking> {
+  if (!overrides.userId || !overrides.eventId) {
+    throw new Error('createBooking requires userId and eventId');
+  }
+  const tickets = overrides.tickets ?? 1;
+  const unitPriceCents = overrides.unitPriceCents ?? 4200;
+  return prisma.booking.create({
+    data: {
+      userId: overrides.userId,
+      eventId: overrides.eventId,
+      tickets,
+      unitPriceCents,
+      totalPriceCents: overrides.totalPriceCents ?? unitPriceCents * tickets,
+      status: overrides.status ?? 'CONFIRMED',
     },
   });
 }

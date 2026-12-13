@@ -1,0 +1,302 @@
+Phase 4 is the heart of the assessment. The business rules the company wrote (ticket count, no past events, price snapshot, cancellation) are all tested here, and this is the first phase where **concurrency** matters.
+
+### What's new in Phase 4
+
+Topic | What to know
+
+**Atomic operations** | Two users booking the last seat at the same time must not both succeed. The database decides, not your JavaScript.
+
+**Transactions** | Booking changes two tables (seats down, booking row created). Both changes happen together or not at all.
+
+**Service stays Prisma-free** | The transaction lives behind a repository interface, so unit tests can use a fake.
+
+**Test layers** | Rules and error order go in unit tests (fake repo). Atomicity and concurrency go in integration tests (real Postgres).
+
+### Step 0: Preparation
+
+bash
+
+```
+git checkout main && git merge phase-3-events
+git checkout -b phase-4-bookings
+```
+
+You already have `Clock`, `FixedClock`, `NotFoundError`, `UnprocessableError`, `ConflictError`, `ForbiddenError` and the `createBooking` factory. Two small things first:
+
+1. **Revisit Phase 3 test 23** (delete an event with bookings gives 409). Now that `createBooking` works against the real DB, add or upgrade that integration test and watch it pass.
+2. **Write down your decisions** for the README:
+
+- An event is "started" when `dateTime <= now`. An event starting exactly now counts as started (test 10).
+- Not enough seats, past event and cancel-after-start all return **422**.
+- Only the booking's owner can cancel. An admin who isn't the owner gets 403 (test 18).
+
+### Step 1: Design the repository interface
+
+The key idea is that **each operation that must be atomic is one repository method**. The service never sees a transaction.
+
+`src/modules/bookings/booking.repository.ts`:
+
+ts
+
+```
+export interface BookingRepository {
+  findById(id: string): Promise<BookingRecord | null>;
+  findByUser(userId: string): Promise<BookingWithEvent[]>;
+
+  /** Atomically takes seats and creates the booking. Returns null if seats ran out. */
+  reserveAndCreate(data: NewBooking): Promise<BookingRecord | null>;
+
+  /** Atomically marks CONFIRMED -> CANCELLED and returns seats. Returns null if already cancelled. */
+  cancel(id: string, cancelledAt: Date): Promise<BookingRecord | null>;
+}
+```
+
+The `BookingService` takes `{ bookings, events, clock }` in its constructor. `events` is the `EventRepository` from Phase 3, used to look up the event.
+
+The fake repo (`tests/helpers/fake-booking.repository.ts`) must mimic the *same semantics*: `reserveAndCreate` returns `null` when seats are insufficient, and `cancel` returns `null` when the booking isn't CONFIRMED. It can share data with the `FakeEventRepository`, so seat counts really change.
+
+### Cycle 1: Request validation (tests 2, 3, 4, 5)
+
+Start with the Zod schema, because it's the simplest cycle:
+
+ts
+
+```
+export const bookSchema = z.object({
+  tickets: z.number().int().min(1),   // no coerce: "2" must fail
+});
+```
+
+Write tests for: `0`, `-1`, `1.5`, `"2"`, `null`, and a missing field. Each should fail validation. In the integration layer these become 400s, and you assert that **seats are unchanged** afterwards.
+
+Also add a defensive guard in the service (a unit test, calling `service.book` with `tickets: 0` directly, expects `ValidationError`). The service shouldn't trust that the HTTP layer validated.
+
+### Cycle 2: Happy path (tests 1, 13)
+
+Write the test first against fakes: seed an event with 10 seats at 4200 cents, book 2, then assert:
+
+- the booking has `userId`, `eventId`, `tickets: 2`, `unitPriceCents: 4200`, `totalPriceCents: 8400`, `bookedAt` from the clock, `status: 'CONFIRMED'`
+- the event now has 8 seats
+
+Minimal implementation:
+
+ts
+
+```
+async book(userId: string, eventId: string, tickets: number) {
+  const event = await this.deps.events.findById(eventId);
+  const booking = await this.deps.bookings.reserveAndCreate({
+    userId, eventId, tickets,
+    unitPriceCents: event.priceCents,
+    totalPriceCents: event.priceCents * tickets,
+    bookedAt: this.deps.clock.now(),
+  });
+  return booking;
+}
+```
+
+It's incomplete on purpose. The next cycles force the rest.
+
+### Cycle 3: Seat rules (tests 6, 7, 8)
+
+- `tickets > seatsAvailable` throws `UnprocessableError`, and seats are unchanged (assert it).
+- `tickets === seatsAvailable` succeeds and seats become 0 (boundary test).
+- Sold-out event (0 seats) throws.
+
+ts
+
+```
+if (tickets > event.seatsAvailable) {
+  throw new UnprocessableError(`Only ${event.seatsAvailable} seats available`);
+}
+```
+
+Also handle the race: if `reserveAndCreate` returns `null` (someone took the seats after you checked), throw the same `UnprocessableError`. This pre-check gives friendly messages, while the atomic call is the real protection.
+
+### Cycle 4: Event rules (tests 9, 10, 11)
+
+ts
+
+```
+if (!event) throw new NotFoundError('Event not found');
+if (event.dateTime <= this.deps.clock.now()) {
+  throw new UnprocessableError('Event has already started');
+}
+```
+
+Test 10 is a boundary test: set the clock to *exactly* `event.dateTime` and expect the rejection. One millisecond earlier should succeed.
+
+Check the **order of checks** in a test: a nonexistent event gives 404 (not 422), and a started event with no seats gives "started" first. Decide the order and keep it consistent.
+
+### Cycle 5: Cancel (tests 15 to 21)
+
+Do these one at a time. The final shape:
+
+ts
+
+```
+async cancel(userId: string, bookingId: string) {
+  const booking = await this.deps.bookings.findById(bookingId);
+  if (!booking) throw new NotFoundError('Booking not found');           // 21
+  if (booking.userId !== userId) throw new ForbiddenError('Not your booking'); // 17, 18
+  if (booking.status === 'CANCELLED') throw new ConflictError('Booking already cancelled'); // 19
+
+  const event = await this.deps.events.findById(booking.eventId);
+  if (event!.dateTime <= this.deps.clock.now()) {
+    throw new UnprocessableError('Cannot cancel after the event has started'); // 20
+  }
+
+  const cancelled = await this.deps.bookings.cancel(bookingId, this.deps.clock.now());
+  if (!cancelled) throw new ConflictError('Booking already cancelled');  // lost a race
+  return cancelled;
+}
+```
+
+Notice the ownership check comes **before** the status check, so you never reveal other people's booking state. For every failure test, assert that status and seats didn't change. Test 18 checks the user *role* does not matter: you only compare `userId`.
+
+### Cycle 6: My bookings (tests 22 to 25)
+
+Unit tests with the fake:
+
+- only the caller's bookings are returned
+- newest first (`bookedAt` descending)
+- each item includes `event: { name, venue, dateTime, code }`
+- `canCancel` is true only when `status === 'CONFIRMED'` **and** the event hasn't started. Compute it in the service with the clock, and test all three combinations (confirmed future, confirmed past, cancelled future).
+
+### Cycle 7: Prisma repository (the transactions)
+
+Now implement `PrismaBookingRepository`. This is the code that stops overselling:
+
+ts
+
+```
+async reserveAndCreate(data: NewBooking) {
+  return prisma.$transaction(async (tx) => {
+    // Conditional update: only succeeds if enough seats remain. Atomic in Postgres.
+    const { count } = await tx.event.updateMany({
+      where: { id: data.eventId, seatsAvailable: { gte: data.tickets } },
+      data: { seatsAvailable: { decrement: data.tickets } },
+    });
+    if (count === 0) return null;
+    return tx.booking.create({ data });
+  });
+}
+
+async cancel(id: string, cancelledAt: Date) {
+  return prisma.$transaction(async (tx) => {
+    // Only one caller can flip CONFIRMED -> CANCELLED
+    const { count } = await tx.booking.updateMany({
+      where: { id, status: 'CONFIRMED' },
+      data: { status: 'CANCELLED', cancelledAt },
+    });
+    if (count === 0) return null;
+    const booking = await tx.booking.findUniqueOrThrow({ where: { id } });
+    await tx.event.update({
+      where: { id: booking.eventId },
+      data: { seatsAvailable: { increment: booking.tickets } },
+    });
+    return booking;
+  });
+}
+```
+
+Why this is safe: Postgres locks the row during `updateMany`, so two parallel requests are serialised. The second one sees the new, lower seat count and gets `count === 0`. A plain "read seats, check, write seats" would let both pass.
+
+### Cycle 8: Routes and integration tests
+
+Add the controller and routes (`src/modules/bookings/booking.routes.ts`). The three endpoints live under two prefixes, so mount one router at `/api`:
+
+ts
+
+```
+router.post('/events/:id/book', authenticate, validate(bookSchema), controller.book);
+router.get('/bookings/me', authenticate, controller.mine);
+router.post('/bookings/:id/cancel', authenticate, controller.cancel);
+```
+
+Mind this trap: don't write `router.use(authenticate)` in a router mounted at `/api`, or it would also protect `/api/auth/login`. Put `authenticate` on each route as above.
+
+Write the integration tests (Supertest, real DB, truncate in `beforeEach`):
+
+Test | How
+
+12 | `POST /events/:id/book` without a token gives 401
+
+1, 13 | Book 2 tickets, assert the 201 body, then read the event and confirm seats dropped by 2
+
+14 | Book, then change the event's price (`prisma.event.update`), then `GET /bookings/me` and confirm the stored prices didn't change
+
+15 to 21 | Each cancel scenario through HTTP, checking status codes and seat counts in the DB
+
+22 to 25 | Two users with bookings, check isolation, order, event fields, `canCancel`
+
+28 | Book, then cancel, then seats equal the original value
+
+### Cycle 9: Concurrency tests (26, 27)
+
+ts
+
+```
+it('allows exactly 5 of 10 parallel single-ticket bookings for the last 5 seats', async () => {
+  const event = await createEvent({ totalSeats: 5, seatsAvailable: 5 });
+  const users = await Promise.all(Array.from({ length: 10 }, () => createUser()));
+
+  const results = await Promise.all(
+    users.map((u) =>
+      request(app).post(`/api/events/${event.id}/book`)
+        .set(authHeader(u)).send({ tickets: 1 }),
+    ),
+  );
+
+  expect(results.filter((r) => r.status === 201)).toHaveLength(5);
+  expect(results.filter((r) => r.status === 422)).toHaveLength(5);
+  const fresh = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(fresh.seatsAvailable).toBe(0);
+});
+```
+
+Test 27 is the same idea: one booking, two parallel `cancel` calls. Expect one 200 and one 409, and seats restored exactly once.
+
+**To see why the atomic update matters**, temporarily replace `updateMany` with read-then-write and run the test. It should fail (Red). Then restore the correct version (Green). It makes a good demo for the interview.
+
+Run the concurrency tests 10 times to check for flakiness:
+
+bash
+
+```
+for i in {1..10}; do npx jest tests/integration/booking.concurrency.test.ts --runInBand || break; done
+```
+
+### Commit rhythm
+
+```
+test: add failing test for booking validation                  (red)
+feat: validate ticket count with Zod                           (green)
+test: add failing test for booking more than available seats   (red)
+feat: reject bookings exceeding seats available                (green)
+refactor: extract started-event check into helper              (refactor)
+test: add failing concurrency test for last seats              (red)
+feat: reserve seats atomically inside a transaction            (green)
+```
+
+Add the AI trailer to AI-assisted commits, and save this chat to `prompts/`.
+
+### Finish line
+
+bash
+
+```
+npm run test:cov    # bookings module at or above 90%, 28 tests green
+npm run lint && npx tsc --noEmit
+```
+
+Then run the full flow by hand in Postman or curl: register, login, book, list `bookings/me`, cancel, then check the event's seats.
+
+### Common traps
+
+- **Check-then-write for seats.** Reading the seat count in JavaScript and then updating it is the classic overselling bug. Always use the conditional `updateMany`.
+- **Forgetting "seats unchanged" assertions** in the failure tests. The company's spec calls this out explicitly.
+- **Using `new Date()`** instead of `clock.now()` anywhere in the service. Time-boundary tests will get flaky.
+- **A fake repo that is too forgiving.** If the fake lets a cancelled booking be cancelled again, your unit tests pass while the real thing breaks.
+- **Wrong test layer.** Don't unit-test concurrency with fakes, since JavaScript is single-threaded and it proves nothing.
+- **Returning the user's `passwordHash`** by including the `user` relation in `bookings/me`. Select only the fields you need.
