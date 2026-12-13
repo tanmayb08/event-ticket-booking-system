@@ -67,4 +67,19 @@ describe('EventService.create', () => {
     expect(upcoming).not.toContain(past);
     expect(events.lastUpcomingAt).toEqual(clock.now());
   });
+
+  it('rejects a search range where from is after to', async () => {
+    await expect(
+      service.search({
+        from: new Date('2026-08-22T00:00:00Z'),
+        to: new Date('2026-08-21T00:00:00Z'),
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('rejects a search range where minPrice exceeds maxPrice', async () => {
+    await expect(
+      service.search({ minPrice: 5000, maxPrice: 4999 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
 });

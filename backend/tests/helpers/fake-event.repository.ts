@@ -1,6 +1,7 @@
 import type {
   EventRecord,
   EventRepository,
+  EventSearchFilter,
   NewEvent,
 } from '../../src/modules/events/event.repository';
 
@@ -28,5 +29,9 @@ export class FakeEventRepository implements EventRepository {
     return this.events
       .filter((event) => event.dateTime > now)
       .sort((left, right) => left.dateTime.getTime() - right.dateTime.getTime());
+  }
+
+  async search(_filter: EventSearchFilter, _now: Date): Promise<EventRecord[]> {
+    return [];
   }
 }

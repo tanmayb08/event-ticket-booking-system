@@ -4,6 +4,7 @@ import type {
   CreateEventInput,
   EventRecord,
   EventRepository,
+  EventSearchFilter,
 } from './event.repository';
 
 type EventServiceDependencies = {
@@ -31,5 +32,9 @@ export class EventService {
 
   listUpcoming(): Promise<EventRecord[]> {
     return this.dependencies.events.findUpcoming(this.dependencies.clock.now());
+  }
+
+  search(_filter: EventSearchFilter): Promise<EventRecord[]> {
+    return Promise.resolve([]);
   }
 }

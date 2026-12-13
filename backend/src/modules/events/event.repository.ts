@@ -19,8 +19,21 @@ export type CreateEventInput = Omit<
 
 export type NewEvent = CreateEventInput & Pick<EventRecord, 'seatsAvailable'>;
 
+export interface EventSearchFilter {
+  q?: string;
+  venue?: string;
+  category?: string;
+  from?: Date;
+  to?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+  page?: number;
+  limit?: number;
+}
+
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
   findByCode(code: string): Promise<EventRecord | null>;
   findUpcoming(now: Date): Promise<EventRecord[]>;
+  search(filter: EventSearchFilter, now: Date): Promise<EventRecord[]>;
 }
