@@ -110,7 +110,7 @@ describe('AuthService', () => {
 
     it('rejects an unknown email with UnauthorizedError (#10)', async () => {
       await expect(
-        service.login({ email: 'nobody@example.com', password: 'Password123!' }),
+        service.login({ email: 'nobody1@example.com', password: 'Password123!' }),
       ).rejects.toBeInstanceOf(UnauthorizedError);
     });
 
@@ -119,7 +119,7 @@ describe('AuthService', () => {
         .login({ email: 'asha@example.com', password: 'WrongPassword1!' })
         .catch((e: Error) => e);
       const unknownEmail = await service
-        .login({ email: 'nobody@example.com', password: 'Password123!' })
+        .login({ email: 'nobody1@example.com', password: 'Password123!' })
         .catch((e: Error) => e);
 
       expect((wrongPassword as Error).message).toBe((unknownEmail as Error).message);
