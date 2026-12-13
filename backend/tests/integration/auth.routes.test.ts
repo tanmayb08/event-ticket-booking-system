@@ -2,6 +2,7 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/config/prisma';
+import { seedAdminWithPrisma } from '../../src/modules/users/seed-admin-prisma';
 import { resetDb, disconnectDb } from '../helpers/db';
 import { createUser, DEFAULT_PASSWORD } from '../helpers/factories';
 
@@ -198,5 +199,20 @@ describe('POST /api/auth/login', () => {
     expect(res.body.user.role).toBe('ADMIN');
     const decoded = jwt.verify(res.body.token, process.env.JWT_SECRET!) as jwt.JwtPayload;
     expect(decoded.role).toBe('ADMIN');
+  });
+
+  it('seeds an admin that can log in with the configured credentials', async () => {
+    await seedAdminWithPrisma(prisma, {
+      email: ' Seed.Admin@Example.com ',
+      password: DEFAULT_PASSWORD,
+    });
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'seed.admin@example.com', password: DEFAULT_PASSWORD });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.role).toBe('ADMIN');
+    expect(res.body.user).not.toHaveProperty('passwordHash');
   });
 });

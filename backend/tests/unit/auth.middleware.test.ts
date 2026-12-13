@@ -77,6 +77,14 @@ describe('authenticate middleware', () => {
     expect(res.status).toBe(401);
   });
 
+  it('returns 401 when a signed token has an invalid payload (#14)', async () => {
+    const token = jwt.sign('not-an-object', SECRET);
+
+    const res = await request(app).get('/protected').set(bearer(token));
+
+    expect(res.status).toBe(401);
+  });
+
   it('returns 401 for an expired token (#15)', async () => {
     const expired = jwt.sign({ sub: 'u1', role: 'USER' }, SECRET, { expiresIn: -10 });
 

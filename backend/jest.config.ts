@@ -13,7 +13,7 @@ const config: Config = {
   testMatch: ['<rootDir>/tests/**/*.test.ts'],
   globalSetup: '<rootDir>/tests/global-setup.ts',
   setupFilesAfterEnv: ['<rootDir>/tests/setup/env.ts'],
-  collectCoverageFrom: ['src/**/*.ts', '!src/server.ts'],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts', '!src/server.ts'],
   coverageThreshold: {
     global: {
       branches: 85,
@@ -21,11 +21,11 @@ const config: Config = {
       lines: 85,
       statements: 85
     },
-    './src/modules/**/services/**/*.ts': {
-      branches: 85,
-      functions: 85,
-      lines: 85,
-      statements: 85
+    './src/modules/auth/**/*.ts': {
+      branches: 90,
+      functions: 90,
+      lines: 90,
+      statements: 90,
     }
   }
 };

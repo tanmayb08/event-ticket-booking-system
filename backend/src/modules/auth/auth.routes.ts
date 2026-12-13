@@ -1,6 +1,7 @@
 import { Router } from 'express';
+import type { Request } from 'express';
 import { z } from 'zod';
-import { ValidationError } from '../../shared/errors';
+import { validate } from '../../shared/middleware/validate';
 import { AuthService } from './auth.service';
 
 const registerSchema = z.object({
@@ -14,38 +15,26 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-function validationError(error: z.ZodError): ValidationError {
-  return new ValidationError(
-    'Validation failed',
-    error.issues.map((issue) => ({
-      field: issue.path.join('.'),
-      message: issue.message,
-    })),
-  );
-}
-
 export function createAuthRouter(service: AuthService): Router {
   const router = Router();
 
-  router.post('/register', async (req, res) => {
-    const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) {
-      throw validationError(parsed.error);
-    }
+  router.post(
+    '/register',
+    validate(registerSchema),
+    async (req: Request<never, unknown, z.infer<typeof registerSchema>>, res) => {
+      const result = await service.register(req.body);
+      res.status(201).json(result);
+    },
+  );
 
-    const result = await service.register(parsed.data);
-    res.status(201).json(result);
-  });
-
-  router.post('/login', async (req, res) => {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      throw validationError(parsed.error);
-    }
-
-    const result = await service.login(parsed.data);
-    res.status(200).json(result);
-  });
+  router.post(
+    '/login',
+    validate(loginSchema),
+    async (req: Request<never, unknown, z.infer<typeof loginSchema>>, res) => {
+      const result = await service.login(req.body);
+      res.status(200).json(result);
+    },
+  );
 
   return router;
 }

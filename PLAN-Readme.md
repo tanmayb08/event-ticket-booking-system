@@ -238,6 +238,7 @@ model Booking {
 ## Phase 2: Authentication (TDD)
 
 **Goal:** Register, login, JWT middleware, and an admin guard. Fully tested.
+**Status: Complete**
 
 **Estimated effort:** 1 day
 
@@ -273,18 +274,18 @@ model Booking {
 17. `requireAdmin`: USER gets 403, ADMIN passes
 
 ### Implementation order
-- [ ] `AppError` hierarchy + global `errorHandler` (with its own tests)
-- [ ] `validate(schema)` middleware (Zod)
-- [ ] `UserRepository` interface + Prisma implementation
-- [ ] `AuthService` (takes `UserRepository`, `PasswordHasher`, `TokenService` through the constructor)
-- [ ] Controller + routes
-- [ ] `authenticate` and `requireAdmin` middleware
-- [ ] `prisma/seed.ts` creating the admin from env
+- [x] `AppError` hierarchy + global `errorHandler` (with its own tests)
+- [x] `validate(schema)` middleware (Zod)
+- [x] `UserRepository` interface + Prisma implementation
+- [x] `AuthService` (takes `UserRepository`, `PasswordHasher`, `TokenService` through the constructor)
+- [x] Controller + routes
+- [x] `authenticate` and `requireAdmin` middleware
+- [x] `prisma/seed.ts` creating the admin from env
 
 ### Exit criteria
-- All 17 tests green, auth module coverage at or above 90%
-- Seed script creates an admin; login as admin returns role `ADMIN`
-- No password hash ever appears in a response
+- [x] All 17 tests green, auth module coverage at or above 90%
+- [x] Seed script creates an admin; login as admin returns role `ADMIN`
+- [x] No password hash ever appears in a response
 
 ---
 
