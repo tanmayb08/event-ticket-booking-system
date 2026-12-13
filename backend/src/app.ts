@@ -13,6 +13,9 @@ import { createEventRouter } from './modules/events/event.routes';
 import { PrismaEventRepository } from './modules/events/event.prisma-repository';
 import { SystemClock } from './shared/clock';
 import { errorHandler } from './shared/middleware/error-handler';
+import { BookingService } from './modules/bookings/booking.service';
+import { createBookingRouter } from './modules/bookings/booking.routes';
+import { PrismaBookingRepository } from './modules/bookings/booking.prisma-repository';
 
 export function createApp() {
   const app = express();
@@ -29,6 +32,11 @@ export function createApp() {
     events: new PrismaEventRepository(prisma),
     clock: new SystemClock(),
   });
+  const bookings = new BookingService({
+    bookings: new PrismaBookingRepository(prisma),
+    events: new PrismaEventRepository(prisma),
+    clock: new SystemClock(),
+  });
 
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN }));
@@ -36,6 +44,7 @@ export function createApp() {
 
   app.use('/api/auth', createAuthRouter(auth));
   app.use('/api/events', createEventRouter(events, tokens));
+  app.use('/api', createBookingRouter(bookings, tokens));
 
   app.get('/api/health', (_request, response) => {
     response.status(200).json({ status: 'ok' });
