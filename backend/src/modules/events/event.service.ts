@@ -49,4 +49,8 @@ export class EventService {
 
     return this.dependencies.events.search(filter, this.dependencies.clock.now());
   }
+
+  update(_id: string, _input: Partial<CreateEventInput>): Promise<EventRecord> {
+    return Promise.reject(new Error('not implemented'));
+  }
 }

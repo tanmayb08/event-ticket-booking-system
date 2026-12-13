@@ -20,6 +20,10 @@ export class FakeEventRepository implements EventRepository {
     return event;
   }
 
+  async findById(id: string): Promise<EventRecord | null> {
+    return this.events.find((event) => event.id === id) ?? null;
+  }
+
   async findByCode(code: string): Promise<EventRecord | null> {
     return this.events.find((event) => event.code === code) ?? null;
   }
@@ -33,5 +37,12 @@ export class FakeEventRepository implements EventRepository {
 
   async search(_filter: EventSearchFilter, _now: Date): Promise<EventRecord[]> {
     return [];
+  }
+
+  async update(id: string, data: Partial<EventRecord>): Promise<EventRecord> {
+    const event = await this.findById(id);
+    if (!event) throw new Error('Event not found');
+    Object.assign(event, data);
+    return event;
   }
 }

@@ -33,7 +33,9 @@ export interface EventSearchFilter {
 
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
+  findById(id: string): Promise<EventRecord | null>;
   findByCode(code: string): Promise<EventRecord | null>;
   findUpcoming(now: Date): Promise<EventRecord[]>;
   search(filter: EventSearchFilter, now: Date): Promise<EventRecord[]>;
+  update(id: string, data: Partial<EventRecord>): Promise<EventRecord>;
 }

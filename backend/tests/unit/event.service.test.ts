@@ -83,3 +83,68 @@ describe('EventService.create', () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 });
+
+describe('EventService.update', () => {
+  const clock = new FixedClock(new Date('2026-06-01T10:00:00Z'));
+  let events: FakeEventRepository;
+  let service: EventService;
+  const input = {
+    code: 'EVT-001',
+    name: 'Aurora Festival',
+    venue: 'Lumen Park',
+    category: 'CONCERT',
+    dateTime: new Date('2026-08-21T19:30:00Z'),
+    priceCents: 4200,
+    totalSeats: 100,
+  };
+
+  beforeEach(() => {
+    events = new FakeEventRepository();
+    service = new EventService({ events, clock });
+  });
+
+  it('updates supplied event fields', async () => {
+    const event = await events.create({ ...input, seatsAvailable: 80 });
+
+    const updated = await service.update(event.id, { name: 'Aurora Live' });
+
+    expect(updated.name).toBe('Aurora Live');
+  });
+
+  it('rejects a code already used by another event but allows its own code', async () => {
+    const first = await events.create({ ...input, seatsAvailable: 100 });
+    await events.create({ ...input, code: 'EVT-002', seatsAvailable: 100 });
+
+    await expect(service.update(first.id, { code: 'EVT-002' })).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+    await expect(service.update(first.id, { code: first.code })).resolves.toMatchObject({
+      code: first.code,
+    });
+  });
+
+  it('rejects reducing total seats below the number already booked', async () => {
+    const event = await events.create({ ...input, seatsAvailable: 80 });
+
+    await expect(service.update(event.id, { totalSeats: 19 })).rejects.toMatchObject({
+      statusCode: 422,
+      code: 'UNPROCESSABLE',
+    });
+  });
+
+  it('recomputes available seats when total seats change', async () => {
+    const event = await events.create({ ...input, seatsAvailable: 80 });
+
+    const updated = await service.update(event.id, { totalSeats: 120 });
+
+    expect(updated.totalSeats).toBe(120);
+    expect(updated.seatsAvailable).toBe(100);
+  });
+
+  it('returns not found for an unknown event', async () => {
+    await expect(service.update('missing', { name: 'Changed' })).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    });
+  });
+});
