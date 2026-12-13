@@ -10,6 +10,7 @@ import type {
   EventRecord,
   EventRepository,
   EventSearchFilter,
+  UpdateEventData,
 } from './event.repository';
 
 type EventServiceDependencies = {
@@ -76,7 +77,7 @@ export class EventService {
       );
     }
 
-    const updated: Partial<EventRecord> = { ...input };
+    const updated: UpdateEventData = { ...input };
     if (input.totalSeats !== undefined) {
       updated.seatsAvailable = totalSeats - bookedCount;
     }

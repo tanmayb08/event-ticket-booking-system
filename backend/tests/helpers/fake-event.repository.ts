@@ -3,12 +3,15 @@ import type {
   EventRepository,
   EventSearchFilter,
   NewEvent,
+  UpdateEventData,
 } from '../../src/modules/events/event.repository';
 
 export class FakeEventRepository implements EventRepository {
   readonly events: EventRecord[] = [];
   readonly bookingCounts = new Map<string, number>();
   lastUpcomingAt: Date | null = null;
+  lastSearchFilter: EventSearchFilter | null = null;
+  lastSearchAt: Date | null = null;
 
   async create(data: NewEvent): Promise<EventRecord> {
     const event: EventRecord = {
@@ -36,11 +39,13 @@ export class FakeEventRepository implements EventRepository {
       .sort((left, right) => left.dateTime.getTime() - right.dateTime.getTime());
   }
 
-  async search(_filter: EventSearchFilter, _now: Date): Promise<EventRecord[]> {
+  async search(filter: EventSearchFilter, now: Date): Promise<EventRecord[]> {
+    this.lastSearchFilter = filter;
+    this.lastSearchAt = now;
     return [];
   }
 
-  async update(id: string, data: Partial<EventRecord>): Promise<EventRecord> {
+  async update(id: string, data: UpdateEventData): Promise<EventRecord> {
     const event = await this.findById(id);
     if (!event) throw new Error('Event not found');
     Object.assign(event, data);

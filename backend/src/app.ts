@@ -8,7 +8,10 @@ import { createAuthRouter } from './modules/auth/auth.routes';
 import { BcryptPasswordHasher } from './modules/auth/password-hasher';
 import { JwtTokenService } from './modules/auth/token.service';
 import { PrismaUserRepository } from './modules/users/user.repository';
-import { createAuthenticate } from './shared/middleware/authenticate';
+import { EventService } from './modules/events/event.service';
+import { createEventRouter } from './modules/events/event.routes';
+import { PrismaEventRepository } from './modules/events/event.prisma-repository';
+import { SystemClock } from './shared/clock';
 import { errorHandler } from './shared/middleware/error-handler';
 
 export function createApp() {
@@ -22,13 +25,17 @@ export function createApp() {
     hasher: new BcryptPasswordHasher(),
     tokens,
   });
+  const events = new EventService({
+    events: new PrismaEventRepository(prisma),
+    clock: new SystemClock(),
+  });
 
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN }));
   app.use(express.json());
 
   app.use('/api/auth', createAuthRouter(auth));
-  app.use('/api/events', createAuthenticate(tokens));
+  app.use('/api/events', createEventRouter(events, tokens));
 
   app.get('/api/health', (_request, response) => {
     response.status(200).json({ status: 'ok' });

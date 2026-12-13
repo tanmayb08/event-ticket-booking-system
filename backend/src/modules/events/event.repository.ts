@@ -19,6 +19,10 @@ export type CreateEventInput = Omit<
 
 export type NewEvent = CreateEventInput & Pick<EventRecord, 'seatsAvailable'>;
 
+export type UpdateEventData = Partial<CreateEventInput> & {
+  seatsAvailable?: number;
+};
+
 export interface EventSearchFilter {
   q?: string;
   venue?: string;
@@ -37,7 +41,7 @@ export interface EventRepository {
   findByCode(code: string): Promise<EventRecord | null>;
   findUpcoming(now: Date): Promise<EventRecord[]>;
   search(filter: EventSearchFilter, now: Date): Promise<EventRecord[]>;
-  update(id: string, data: Partial<EventRecord>): Promise<EventRecord>;
+  update(id: string, data: UpdateEventData): Promise<EventRecord>;
   delete(id: string): Promise<void>;
   countBookings(eventId: string): Promise<number>;
   incrementSeats(id: string, seats: number): Promise<EventRecord>;
