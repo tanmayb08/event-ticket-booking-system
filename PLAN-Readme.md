@@ -449,53 +449,53 @@ model Booking {
 ### Step-by-step order
 
 **5.1 Foundations (0.5 day)**
-- [ ] Tailwind theme (colours, fonts, spacing), dark-friendly palette optional
-- [ ] Shared components: `Button`, `Input`, `Select`, `Modal`, `Badge`, `Skeleton`, `EmptyState`, `Toast`
-- [ ] API client with base URL and `Authorization` interceptor; auto-logout on 401
-- [ ] `AuthContext`: token in `localStorage`, `login`, `logout`, `user`, `isAdmin`
-- [ ] `ProtectedRoute` and `AdminRoute`
-- [ ] Navbar (responsive, hamburger on mobile)
+- [x] Tailwind theme (colours, fonts, spacing), dark-friendly palette optional
+- [x] Shared components: `Button`, `Input`, `Select`, `Modal`, `Badge`, `Skeleton`, `EmptyState`, `Toast`
+- [x] API client with base URL and `Authorization` interceptor; auto-logout on 401
+- [x] `AuthContext`: token in `localStorage`, `login`, `logout`, `user`, `isAdmin`
+- [x] `ProtectedRoute` and `AdminRoute`
+- [x] Navbar (responsive, hamburger on mobile)
 
 **5.2 Auth pages (0.5 day)**
-- [ ] Register and Login forms with inline validation and server error display
-- [ ] Redirect after login, redirect-back for protected pages
+- [x] Register and Login forms with inline validation and server error display
+- [x] Redirect after login, redirect-back for protected pages
 
 **5.3 Events dashboard (0.75 day)**
-- [ ] Event card grid: name, category badge, venue, date/time, price, **seats left** indicator (green, amber under 10, red "Sold out")
-- [ ] Search bar + filter panel: category, venue, date range, price range, clear button
-- [ ] Debounced search, URL query params sync
-- [ ] Skeleton loaders, empty state, error state with retry
+- [x] Event card grid: name, category badge, venue, date/time, price, **seats left** indicator (green, amber under 10, red "Sold out")
+- [x] Search bar + filter panel: category, venue, date range, price range, clear button
+- [x] Debounced search, URL query params sync
+- [x] Skeleton loaders, empty state, error state with retry
 
 **5.4 Booking (0.5 day)**
-- [ ] "Book" button opens modal with ticket counter (min 1, max `seatsAvailable`), live total price
-- [ ] Button **disabled** if sold out or event started, with tooltip or label ("Sold out" / "Started")
-- [ ] Success toast, refresh event data, handle race errors (seats taken meanwhile)
+- [x] "Book" button opens modal with ticket counter (min 1, max `seatsAvailable`), live total price
+- [x] Button **disabled** if sold out or event started, with tooltip or label ("Sold out" / "Started")
+- [x] Success toast, refresh event data, handle race errors (seats taken meanwhile)
 
 **5.5 My Bookings (0.25 day)**
-- [ ] List with event info, tickets, total, status badge, booked-at
-- [ ] "Cancel" button only when `canCancel`, with a confirmation dialog
-- [ ] Empty state linking to events
+- [x] List with event info, tickets, total, status badge, booked-at
+- [x] "Cancel" button only when `canCancel`, with a confirmation dialog
+- [x] Empty state linking to events
 
 **5.6 Admin UI (0.5 day)**
-- [ ] Admin dashboard visible only to admins
-- [ ] Event form (create and edit), shows field-level errors including duplicate code
-- [ ] Delete with confirmation, shows the 409 message if bookings exist
-- [ ] "Add seats" modal
-- [ ] Events table with actions
+- [x] Admin dashboard visible only to admins
+- [x] Event form (create and edit), shows field-level errors including duplicate code
+- [x] Delete with confirmation, shows the 409 message if bookings exist
+- [x] "Add seats" modal
+- [x] Events table with actions
 
 **5.7 UX polish (0.5 day)**
-- [ ] Responsive checks at 375px, 768px and 1280px
-- [ ] Keyboard focus, labels, aria attributes on modals
-- [ ] Consistent toasts for all mutations
-- [ ] Page titles, 404 page
+- [x] Responsive checks at 375px, 768px and 1280px
+- [x] Keyboard focus, labels, aria attributes on modals
+- [x] Consistent toasts for all mutations
+- [x] Page titles, 404 page
 
 **5.8 Frontend tests (0.25 day)**
-- [ ] A few Vitest + RTL tests: login form validation, `BookModal` counter limits, Book button disabled states, Cancel visibility
+- [x] A few Vitest + RTL tests: login form validation, `BookModal` counter limits, Book button disabled states, Cancel visibility
 
 ### Exit criteria
-- Full user journey works against the real API: register, login, search, book, view, cancel
-- Full admin journey works: create, edit, add seats, delete
-- No console errors; layout holds on mobile
+- [x] Full user journey works against the real API: register, login, search, book, view, cancel
+- [x] Full admin journey works: create, edit, add seats, delete
+- [x] No console errors; layout holds on mobile
 
 ---
 
