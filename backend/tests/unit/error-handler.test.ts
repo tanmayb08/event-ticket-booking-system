@@ -6,6 +6,7 @@ import { errorHandler } from '../../src/shared/middleware/error-handler';
 
 describe('errorHandler', () => {
   const app = express();
+  app.use(express.json());
   app.get('/validation', (_req, _res, next) => {
     next(new ValidationError('Invalid input', [{ field: 'email', message: 'Required' }]));
   });
@@ -14,6 +15,9 @@ describe('errorHandler', () => {
   });
   app.get('/unexpected', (_req, _res, next) => {
     next(new Error('Sensitive internal detail'));
+  });
+  app.post('/malformed-json', (_req, res) => {
+    res.sendStatus(204);
   });
   app.use(errorHandler);
 
@@ -44,6 +48,21 @@ describe('errorHandler', () => {
       error: {
         code: 'INTERNAL_SERVER_ERROR',
         message: 'Internal server error',
+      },
+    });
+  });
+
+  it('reports malformed JSON as a client validation error', async () => {
+    const response = await request(app)
+      .post('/malformed-json')
+      .set('Content-Type', 'application/json')
+      .send('{"email":')
+      .expect(400);
+
+    expect(response.body).toEqual({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid JSON body',
       },
     });
   });

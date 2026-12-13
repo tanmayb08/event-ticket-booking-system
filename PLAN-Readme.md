@@ -370,6 +370,7 @@ model Booking {
 ## Phase 4: Bookings (TDD)
 
 **Goal:** The core business logic: booking, cancelling, history, with no overselling.
+**Status: Complete**
 
 **Estimated effort:** 1.5 days (most test-heavy phase)
 
@@ -433,9 +434,9 @@ model Booking {
 - Keep `BookingService` free of Prisma. Put the transaction behind a repository or unit-of-work interface so unit tests can use fakes.
 
 ### Exit criteria
-- 28 tests green, bookings module coverage at or above 90%
-- Concurrency test passes repeatedly (run it 10 times to check for flakiness)
-- Manual Postman or curl run of the full flow works
+- [x] 28 tests green, bookings module coverage at or above 90%
+- [x] Concurrency test passes repeatedly (run it 10 times to check for flakiness)
+- [x] Manual Postman or curl run of the full flow works
 
 ---
 
