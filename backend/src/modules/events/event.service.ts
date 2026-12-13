@@ -1,5 +1,10 @@
 import type { Clock } from '../../shared/clock';
-import { ConflictError, ValidationError } from '../../shared/errors';
+import {
+  ConflictError,
+  NotFoundError,
+  UnprocessableError,
+  ValidationError,
+} from '../../shared/errors';
 import type {
   CreateEventInput,
   EventRecord,
@@ -50,7 +55,32 @@ export class EventService {
     return this.dependencies.events.search(filter, this.dependencies.clock.now());
   }
 
-  update(_id: string, _input: Partial<CreateEventInput>): Promise<EventRecord> {
-    return Promise.reject(new Error('not implemented'));
+  async update(id: string, input: Partial<CreateEventInput>): Promise<EventRecord> {
+    const event = await this.dependencies.events.findById(id);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+
+    if (input.code && input.code !== event.code) {
+      const conflict = await this.dependencies.events.findByCode(input.code);
+      if (conflict) {
+        throw new ConflictError(`Event code ${input.code} already exists`);
+      }
+    }
+
+    const bookedCount = event.totalSeats - event.seatsAvailable;
+    const totalSeats = input.totalSeats ?? event.totalSeats;
+    if (totalSeats < bookedCount) {
+      throw new UnprocessableError(
+        `Cannot reduce total seats below ${bookedCount} already booked`,
+      );
+    }
+
+    const updated: Partial<EventRecord> = { ...input };
+    if (input.totalSeats !== undefined) {
+      updated.seatsAvailable = totalSeats - bookedCount;
+    }
+
+    return this.dependencies.events.update(id, updated);
   }
 }
