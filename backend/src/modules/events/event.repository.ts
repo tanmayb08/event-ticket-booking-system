@@ -38,4 +38,6 @@ export interface EventRepository {
   findUpcoming(now: Date): Promise<EventRecord[]>;
   search(filter: EventSearchFilter, now: Date): Promise<EventRecord[]>;
   update(id: string, data: Partial<EventRecord>): Promise<EventRecord>;
+  delete(id: string): Promise<void>;
+  countBookings(eventId: string): Promise<number>;
 }

@@ -148,3 +148,45 @@ describe('EventService.update', () => {
     });
   });
 });
+
+describe('EventService.delete', () => {
+  const clock = new FixedClock(new Date('2026-06-01T10:00:00Z'));
+  let events: FakeEventRepository;
+  let service: EventService;
+  const input = {
+    code: 'EVT-001',
+    name: 'Aurora Festival',
+    venue: 'Lumen Park',
+    category: 'CONCERT',
+    dateTime: new Date('2026-08-21T19:30:00Z'),
+    priceCents: 4200,
+    totalSeats: 100,
+  };
+
+  beforeEach(() => {
+    events = new FakeEventRepository();
+    service = new EventService({ events, clock });
+  });
+
+  it('deletes an event with no bookings', async () => {
+    const event = await events.create({ ...input, seatsAvailable: input.totalSeats });
+
+    await service.delete(event.id);
+
+    expect(await events.findById(event.id)).toBeNull();
+  });
+
+  it('rejects deleting an event with bookings', async () => {
+    const event = await events.create({ ...input, seatsAvailable: input.totalSeats });
+    events.bookingCounts.set(event.id, 1);
+
+    await expect(service.delete(event.id)).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('returns not found when deleting an unknown event', async () => {
+    await expect(service.delete('missing')).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    });
+  });
+});

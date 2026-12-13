@@ -83,4 +83,8 @@ export class EventService {
 
     return this.dependencies.events.update(id, updated);
   }
+
+  delete(_id: string): Promise<void> {
+    return Promise.reject(new Error('not implemented'));
+  }
 }

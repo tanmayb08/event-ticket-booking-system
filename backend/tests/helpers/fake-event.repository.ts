@@ -7,6 +7,7 @@ import type {
 
 export class FakeEventRepository implements EventRepository {
   readonly events: EventRecord[] = [];
+  readonly bookingCounts = new Map<string, number>();
   lastUpcomingAt: Date | null = null;
 
   async create(data: NewEvent): Promise<EventRecord> {
@@ -44,5 +45,15 @@ export class FakeEventRepository implements EventRepository {
     if (!event) throw new Error('Event not found');
     Object.assign(event, data);
     return event;
+  }
+
+  async delete(id: string): Promise<void> {
+    const index = this.events.findIndex((event) => event.id === id);
+    if (index < 0) throw new Error('Event not found');
+    this.events.splice(index, 1);
+  }
+
+  async countBookings(eventId: string): Promise<number> {
+    return this.bookingCounts.get(eventId) ?? 0;
   }
 }
