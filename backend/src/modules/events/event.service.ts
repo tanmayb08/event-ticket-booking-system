@@ -96,4 +96,8 @@ export class EventService {
 
     await this.dependencies.events.delete(id);
   }
+
+  addSeats(_id: string, _seats: number): Promise<EventRecord> {
+    return Promise.reject(new Error('not implemented'));
+  }
 }

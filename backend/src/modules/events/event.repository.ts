@@ -40,4 +40,5 @@ export interface EventRepository {
   update(id: string, data: Partial<EventRecord>): Promise<EventRecord>;
   delete(id: string): Promise<void>;
   countBookings(eventId: string): Promise<number>;
+  incrementSeats(id: string, seats: number): Promise<EventRecord>;
 }

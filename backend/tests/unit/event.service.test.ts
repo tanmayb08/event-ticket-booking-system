@@ -190,3 +190,39 @@ describe('EventService.delete', () => {
     });
   });
 });
+
+describe('EventService.addSeats', () => {
+  const clock = new FixedClock(new Date('2026-06-01T10:00:00Z'));
+  let events: FakeEventRepository;
+  let service: EventService;
+  const input = {
+    code: 'EVT-001',
+    name: 'Aurora Festival',
+    venue: 'Lumen Park',
+    category: 'CONCERT',
+    dateTime: new Date('2026-08-21T19:30:00Z'),
+    priceCents: 4200,
+    totalSeats: 100,
+  };
+
+  beforeEach(() => {
+    events = new FakeEventRepository();
+    service = new EventService({ events, clock });
+  });
+
+  it('increases total and available seats by the requested amount', async () => {
+    const event = await events.create({ ...input, seatsAvailable: 80 });
+
+    const updated = await service.addSeats(event.id, 25);
+
+    expect(updated.totalSeats).toBe(125);
+    expect(updated.seatsAvailable).toBe(105);
+  });
+
+  it('returns not found for an unknown event', async () => {
+    await expect(service.addSeats('missing', 5)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    });
+  });
+});

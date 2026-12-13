@@ -56,4 +56,12 @@ export class FakeEventRepository implements EventRepository {
   async countBookings(eventId: string): Promise<number> {
     return this.bookingCounts.get(eventId) ?? 0;
   }
+
+  async incrementSeats(id: string, seats: number): Promise<EventRecord> {
+    const event = await this.findById(id);
+    if (!event) throw new Error('Event not found');
+    event.totalSeats += seats;
+    event.seatsAvailable += seats;
+    return event;
+  }
 }
