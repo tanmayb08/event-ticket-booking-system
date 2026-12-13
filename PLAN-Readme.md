@@ -292,6 +292,7 @@ model Booking {
 ## Phase 3: Events (TDD)
 
 **Goal:** Admin event management, public listing, search, add-seats.
+**Status: Complete**
 
 **Estimated effort:** 1.5 days
 
@@ -352,17 +353,17 @@ model Booking {
 28. Unknown event gives 404
 
 ### Implementation order
-- [ ] Zod schemas (`createEventSchema`, `updateEventSchema`, `searchQuerySchema`, `addSeatsSchema`)
-- [ ] `EventRepository` interface + Prisma implementation (`create`, `findById`, `findUpcoming`, `search`, `update`, `delete`, `incrementSeats`, `countActiveBookings`)
-- [ ] `EventService` with unit tests using a fake repository
-- [ ] Controller + routes + integration tests
-- [ ] Map Prisma `P2002` to `ConflictError`
-- [ ] Use `Clock` in service for "upcoming" logic
+- [x] Zod schemas (`createEventSchema`, `updateEventSchema`, `searchQuerySchema`, `addSeatsSchema`)
+- [x] `EventRepository` interface + Prisma implementation (`create`, `findById`, `findUpcoming`, `search`, `update`, `delete`, `incrementSeats`, `countBookings`)
+- [x] `EventService` with unit tests using a fake repository
+- [x] Controller + routes + integration tests
+- [x] Map Prisma `P2002` to `ConflictError`
+- [x] Use `Clock` in service for "upcoming" logic
 
 ### Exit criteria
-- All tests green, events module coverage at or above 90%
-- Search combinations verified
-- API behaves identically through unit and integration tests
+- [x] All tests green, events module coverage at or above 90%
+- [x] Search combinations verified
+- [x] API behavior verified through unit and integration tests
 
 ---
 
